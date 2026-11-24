@@ -105,6 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             ["yt-dlp", "--no-playlist", "--newline", "--remote-components", "ejs:github",
              "--merge-output-format", "mp4", "-S", "ext:mp4:m4a",
              "--write-thumbnail", "--convert-thumbnails", "jpg",
+             "--download-archive", "/downloads/archive.txt",
              "-P", "/downloads", "-o", "%(title)s [%(id)s].%(ext)s", url],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
         )
