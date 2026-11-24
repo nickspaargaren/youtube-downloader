@@ -49,7 +49,9 @@ def command(url: str, fmt: str) -> list[str]:
         "--write-thumbnail", "--convert-thumbnails", "jpg",
         "--sponsorblock-mark", "all",
         "--download-archive", str(DOWNLOADS_DIR / "archive.txt"),
-        "-P", str(DOWNLOADS_DIR), "-o", "%(title)s [%(id)s].%(ext)s", url,
+        "-P", str(DOWNLOADS_DIR), "-o", "%(title)s [%(id)s].%(ext)s",
+        "--progress-template", "download:PROG\t%(info.title)j\t%(progress)j",
+        url,
     ]
 
 

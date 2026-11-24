@@ -1,22 +1,24 @@
 import asyncio
 import html
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import quote
 
 import msgspec
-from litestar import Litestar, Response, get, post
+from litestar import Controller, Litestar, Response, delete, get, post
 from litestar.enums import MediaType
-from litestar.exceptions import NotFoundException
+from litestar.exceptions import HTTPException, NotFoundException, ValidationException
 from litestar.openapi import OpenAPIConfig
 from litestar.openapi.plugins import ScalarRenderPlugin
-from litestar.params import HeaderParameter, URLEncodedBody
+from litestar.params import FromPath, HeaderParameter, JSONBody, URLEncodedBody
 from litestar.response import Stream
 from litestar.static_files import create_static_files_router
 
-from app import ytdlp
+from app import jobs, worker, ytdlp
+from app.models import Job, JobCreate
 from app.page import PAGE
 from app.settings import APP_VERSION, DOWNLOADS_DIR
 
@@ -102,7 +104,7 @@ async def download(data: URLEncodedBody[DownloadForm]) -> Response[Any]:
 
 
 @post("/delete", include_in_schema=False)
-async def delete(data: URLEncodedBody[DeleteForm]) -> Response[str]:
+async def delete_legacy(data: URLEncodedBody[DeleteForm]) -> Response[str]:
     name = Path(data.name).name
     path = DOWNLOADS_DIR / name
     if not name.endswith((".mp4", ".mp3")) or not path.is_file():
@@ -159,14 +161,54 @@ async def serve_file(
     )
 
 
+@asynccontextmanager
+async def lifespan(app: Litestar) -> AsyncIterator[None]:
+    await asyncio.to_thread(jobs.init)
+    task = asyncio.create_task(worker.run())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+
+class JobsController(Controller):
+    path = "/api/jobs"
+    tags = ["jobs"]
+
+    @post(summary="Queue a download", status_code=201, raises=[ValidationException])
+    async def create_job(self, data: JSONBody[JobCreate]) -> Job:
+        url = data.url.strip()
+        if not ytdlp.is_youtube(url):
+            raise ValidationException("Enter a YouTube link, like https://www.youtube.com/watch?v=...")
+        job = await asyncio.to_thread(jobs.create, url, data.format)
+        worker.wake.set()
+        return job
+
+    @get(summary="List queued, running and recent finished jobs")
+    async def list_jobs(self) -> list[Job]:
+        return await asyncio.to_thread(jobs.list_jobs)
+
+    @delete("/{job_id:int}", summary="Remove a finished job", raises=[NotFoundException, HTTPException])
+    async def delete_job(self, job_id: FromPath[int]) -> None:
+        result = await asyncio.to_thread(jobs.remove, job_id)
+        if result is None:
+            raise NotFoundException("That job no longer exists.")
+        if result == "active":
+            raise HTTPException(status_code=409, detail="Only finished jobs can be removed.")
+
+
 app = Litestar(
     route_handlers=[
         page,
         download,
-        delete,
+        delete_legacy,
         serve_file,
+        JobsController,
         create_static_files_router(path="/static", directories=[STATIC_DIR]),
     ],
+    lifespan=[lifespan],
     openapi_config=OpenAPIConfig(
         title="youtube-downloader",
         version=APP_VERSION,
