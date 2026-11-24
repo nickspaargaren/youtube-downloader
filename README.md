@@ -15,6 +15,7 @@ echo "$GITHUB_TOKEN" | docker login ghcr.io -u <your-github-username> --password
 Then start the app:
 
 ```sh
+docker pull ghcr.io/nickspaargaren/youtube-downloader:latest
 docker compose pull
 docker compose up -d
 ```
