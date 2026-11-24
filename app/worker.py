@@ -85,3 +85,5 @@ async def finish(job: Job, status: str, message: str, detail: str | None) -> Non
         job.progress = 100.0
     await asyncio.to_thread(jobs.finish, job.id, status, message, detail)
     events.publish_job(job)
+    if status == "done":
+        events.publish_library()

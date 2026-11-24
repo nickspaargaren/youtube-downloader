@@ -27,3 +27,9 @@ class JobEvent(msgspec.Struct):
     type: Literal["job", "job-removed", "library", "ping"]
     job: Job | None = None
     id: int | None = None
+
+
+class LibraryItem(msgspec.Struct):
+    name: str
+    size: int
+    thumbnail: str | None = None

@@ -28,6 +28,10 @@ def publish_removed(job_id: int) -> None:
     publish(JobEvent(type="job-removed", id=job_id))
 
 
+def publish_library() -> None:
+    publish(JobEvent(type="library"))
+
+
 async def heartbeat() -> None:
     while True:
         await asyncio.sleep(HEARTBEAT_SECONDS)

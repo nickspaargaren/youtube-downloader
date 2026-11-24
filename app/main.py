@@ -17,8 +17,8 @@ from litestar.params import FromPath, HeaderParameter, JSONBody, URLEncodedBody
 from litestar.response import Stream
 from litestar.static_files import create_static_files_router
 
-from app import events, jobs, worker, ytdlp
-from app.models import Job, JobCreate
+from app import events, jobs, library, worker, ytdlp
+from app.models import Job, JobCreate, LibraryItem
 from app.page import PAGE
 from app.settings import APP_VERSION, DOWNLOADS_DIR
 
@@ -203,6 +203,22 @@ class JobsController(Controller):
         events.publish_removed(job_id)
 
 
+class LibraryController(Controller):
+    path = "/api/library"
+    tags = ["library"]
+
+    @get(summary="List media files in the library")
+    async def list_library(self) -> list[LibraryItem]:
+        return await asyncio.to_thread(library.items)
+
+    @delete("/{name:str}", summary="Delete a media file and its thumbnail", status_code=204, raises=[NotFoundException])
+    async def delete_item(self, name: str) -> None:
+        removed = await asyncio.to_thread(library.remove, name)
+        if not removed:
+            raise NotFoundException("That file is no longer in the library.")
+        events.publish_library()
+
+
 app = Litestar(
     route_handlers=[
         page,
@@ -210,6 +226,7 @@ app = Litestar(
         delete_legacy,
         serve_file,
         JobsController,
+        LibraryController,
         events.events,
         create_static_files_router(path="/static", directories=[STATIC_DIR]),
     ],
