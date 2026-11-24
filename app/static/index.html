@@ -285,14 +285,18 @@ const order = () => {
   for (const job of [...jobs.values()].sort((a, b) => sortKey(a) - sortKey(b))) queue.append(rows.get(job.id));
   const active = [...jobs.values()].filter(j => j.status === "queued" || j.status === "running").length;
   $("queue-count").textContent = active ? `${active} active` : "";
-  $("queue-section").hidden = jobs.size === 0;
+  const visible = [...rows.values()].filter(li => !li.hidden).length;
+  $("queue-section").hidden = visible === 0;
 };
+
+const isLoading = job => (job.status === "queued" || job.status === "running") && !(job.title && job.thumbnail);
 
 const renderJob = job => {
   jobs.set(job.id, job);
   if (!rows.has(job.id)) rows.set(job.id, makeRow(job.id));
   const li = rows.get(job.id);
   li.dataset.status = job.status;
+  li.hidden = isLoading(job);
   li.querySelector(".job-title").textContent = job.title || job.url;
   const thumb = li.querySelector(".job-thumb");
   thumb.hidden = !job.thumbnail;
