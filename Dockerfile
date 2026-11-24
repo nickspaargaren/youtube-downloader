@@ -8,11 +8,12 @@ RUN apk add --no-cache ffmpeg deno \
     && adduser -D app \
     && mkdir /downloads && chown app /downloads
 COPY --from=build /venv /venv
-COPY app.py /app/app.py
+COPY app /app/app
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 ENV PATH=/venv/bin:$PATH
+WORKDIR /app
 USER app
 VOLUME /downloads
 EXPOSE 8000
-CMD ["python", "/app/app.py"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "5"]
