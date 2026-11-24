@@ -121,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
         if params.get("format", ["video"])[0] == "audio":
             fmt = ["-x", "--audio-format", "mp3"]
         else:
-            fmt = ["--merge-output-format", "mp4", "-S", "ext:mp4:m4a"]
+            fmt = ["--merge-output-format", "mp4", "-S", "vcodec:h264,ext:mp4:m4a"]
         p = subprocess.Popen(
             ["yt-dlp", "--no-playlist", "--newline", "--remote-components", "ejs:github",
              *fmt,
