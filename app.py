@@ -187,7 +187,7 @@ footer { margin-top: 48px; font-size: 12px; color: var(--leader-3); }
 </style>
 <main>
 <header>
-<p class=eyebrow>yt-dlp &middot; Version {version}</p>
+<p class=eyebrow>Version {version}</p>
 <h1>Download a video</h1>
 </header>
 <section class=panel>
