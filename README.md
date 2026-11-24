@@ -2,6 +2,8 @@
 
 Minimal yt-dlp container with a localhost web UI. Paste a YouTube URL, and the video is saved to `downloads/` next to `docker-compose.yml`.
 
+![Download queue and library](docs/preview.png)
+
 ## Setup
 
 Requires Docker with Compose. Images are published for Raspberry Pi 3 (64-bit OS) and Apple Silicon Macs.
