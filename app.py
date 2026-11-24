@@ -13,17 +13,32 @@ const form = document.querySelector("form"), bar = document.getElementById("bar"
 form.onsubmit = async e => {
   e.preventDefault();
   bar.hidden = false; bar.value = 0; status.textContent = "Downloading...";
-  const res = await fetch("/download", {method: "POST", body: new URLSearchParams(new FormData(form))});
-  const reader = res.body.getReader(), decoder = new TextDecoder();
   let text = "";
-  for (;;) {
-    const {done, value} = await reader.read();
-    if (done) break;
-    text += decoder.decode(value, {stream: true});
-    const pct = [...text.matchAll(/(\\d+(?:\\.\\d+)?)%/g)].pop();
-    if (pct) bar.value = parseFloat(pct[1]);
+  try {
+    const res = await fetch("/download", {method: "POST", body: new URLSearchParams(new FormData(form))});
+    if (res.status === 400) {
+      bar.hidden = true;
+      status.textContent = "Please enter a valid URL starting with http.";
+      return;
+    }
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, {stream: true});
+      const pct = [...text.matchAll(/(\\d+(?:\\.\\d+)?)%/g)].pop();
+      if (pct) bar.value = parseFloat(pct[1]);
+    }
+  } catch (err) {
+    bar.hidden = true;
+    status.textContent = "Could not reach the server. Try again.";
+    return;
   }
-  status.textContent = text.includes("EXIT:0") ? "Done." : "Failed.";
+  const errors = text.split("\n").filter(line => line.startsWith("ERROR:"));
+  const exit = (text.match(/EXIT:(\\d+)/) || [])[1];
+  if (exit === "0") status.textContent = "Done.";
+  else if (errors.length) status.textContent = errors[errors.length - 1];
+  else status.textContent = `Download failed (exit code ${exit ?? "unknown"}). Check the server logs for details.`;
   const doc = new DOMParser().parseFromString(await (await fetch("/")).text(), "text/html");
   document.getElementById("files").innerHTML = doc.getElementById("files").innerHTML;
 };
