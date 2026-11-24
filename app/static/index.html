@@ -203,7 +203,10 @@ button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows > li { border-bottom: 1px solid var(--line); }
 .job-body { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 16px; }
-.job-body:has(> .job-thumb[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.job-body:has(> .job-media[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.job-media { width: 112px; }
+.job-thumb[hidden], .job-placeholder[hidden], .job-media[hidden] { display: none; }
+.job-placeholder { display: block; }
 .job[data-status=failed] .beam-track { display: none; }
 .job[data-status=failed] .job-title { color: var(--leader-2); }
 .job .delete, .item .delete { color: var(--leader-2); border-color: var(--line-strong); }
@@ -212,7 +215,6 @@ button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
   .rows > .item { grid-template-columns: 88px minmax(0, 1fr) auto; }
   .item .delete { grid-column: auto; padding-left: 10px; }
 }
-.job-thumb[hidden] { display: none; }
 .job-info { min-width: 0; }
 .rows > .job { display: block; padding: 14px 0; }
 .job-head { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
@@ -283,7 +285,9 @@ const makeRow = id => {
   const li = document.createElement("li");
   li.className = "job";
   li.dataset.id = id;
-  li.innerHTML = '<div class=job-body><img class="thumb job-thumb" alt="" loading=lazy referrerpolicy=no-referrer>' +
+  li.innerHTML = '<div class=job-body><div class=job-media>' +
+    '<img class="thumb job-thumb" alt="" loading=lazy referrerpolicy=no-referrer hidden>' +
+    '<span class="thumb-empty job-placeholder"></span></div>' +
     '<div class=job-info><div class=job-head><span class=job-title></span><span class=job-state></span></div>' +
     '<div class=beam-track><div class=beam-fill></div></div>' +
     '<div class=job-foot><span class=job-meta></span><button class=delete hidden>Remove</button></div></div></div>';
@@ -294,21 +298,19 @@ const order = () => {
   for (const job of [...jobs.values()].sort((a, b) => sortKey(a) - sortKey(b))) queue.append(rows.get(job.id));
   const active = [...jobs.values()].filter(j => j.status === "queued" || j.status === "running").length;
   $("queue-count").textContent = active ? `${active} active` : "";
-  const visible = [...rows.values()].filter(li => !li.hidden).length;
-  $("queue-section").hidden = visible === 0;
+  $("queue-section").hidden = jobs.size === 0;
 };
-
-const isLoading = job => (job.status === "queued" || job.status === "running") && !(job.title && job.thumbnail);
 
 const renderJob = job => {
   jobs.set(job.id, job);
   if (!rows.has(job.id)) rows.set(job.id, makeRow(job.id));
   const li = rows.get(job.id);
   li.dataset.status = job.status;
-  li.hidden = isLoading(job);
   li.querySelector(".job-title").textContent = job.title || job.url;
   const thumb = li.querySelector(".job-thumb");
   thumb.hidden = !job.thumbnail;
+  li.querySelector(".job-placeholder").hidden = !!job.thumbnail;
+  li.querySelector(".job-media").hidden = job.status === "failed";
   if (job.thumbnail && thumb.getAttribute("src") !== job.thumbnail) thumb.src = job.thumbnail;
   li.querySelector(".job-state").textContent = job.status === "running" ? `${LABELS.running} ${Math.round(job.progress)}%` : LABELS[job.status];
   li.querySelector(".beam-fill").style.width = `${job.status === "done" ? 100 : job.progress}%`;
