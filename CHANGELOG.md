@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.4.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.3.1...v1.4.0) (2026-11-24)
+
+
+### Features
+
+* add background download worker and job routes ([348d0aa](https://github.com/nickspaargaren/youtube-downloader/commit/348d0aa871a039ed5a7e1d84dedd737167ced601))
+* add openapi docs ([a8e4ff6](https://github.com/nickspaargaren/youtube-downloader/commit/a8e4ff6fc1cb8d9119ecaf5224b387ce379e4b12))
+* add sqlite job store ([4f0f1f2](https://github.com/nickspaargaren/youtube-downloader/commit/4f0f1f2c506f5664741be53595b959e91b8448f4))
+* move finished downloads from the queue to the library ([af53654](https://github.com/nickspaargaren/youtube-downloader/commit/af53654a5ed487150c7c3ce25c7e7f48aade0cc2))
+* show live download queue and progress in the ui ([adceaa6](https://github.com/nickspaargaren/youtube-downloader/commit/adceaa623a6dc17643960a763663004fa6a09b2d))
+* show thumbnail, title and progress for running downloads ([2983c15](https://github.com/nickspaargaren/youtube-downloader/commit/2983c15deabf44618455215b986e4218f72fef4f))
+* stream job updates over server-sent events ([6ae8abd](https://github.com/nickspaargaren/youtube-downloader/commit/6ae8abd102c375e883a2a4d5a92098df557d8b7a))
+
+
+### Bug Fixes
+
+* hide queued and running downloads until title and thumbnail are known ([234c0a2](https://github.com/nickspaargaren/youtube-downloader/commit/234c0a21842abe307ef606ddf7995767b21cda20))
+* improve layout of failed and library rows ([03c9cbe](https://github.com/nickspaargaren/youtube-downloader/commit/03c9cbe64a88fe972a1a3e5310da42f80d94cd60))
+
 ## [1.3.1](https://github.com/nickspaargaren/youtube-downloader/compare/v1.3.0...v1.3.1) (2026-11-24)
 
 
