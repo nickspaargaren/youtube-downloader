@@ -1,6 +1,6 @@
 # youtube-downloader
 
-Minimal yt-dlp container with a localhost web UI. Paste a YouTube URL, and the video is saved to `downloads/` next to `docker-compose.yml`.
+A Docker image that runs anywhere and gives you a web UI to download YouTube videos to the machine it runs on.
 
 ![Download queue and library](docs/preview.png)
 
