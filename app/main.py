@@ -17,7 +17,7 @@ from litestar.params import FromPath, HeaderParameter, JSONBody, URLEncodedBody
 from litestar.response import Stream
 from litestar.static_files import create_static_files_router
 
-from app import jobs, worker, ytdlp
+from app import events, jobs, worker, ytdlp
 from app.models import Job, JobCreate
 from app.page import PAGE
 from app.settings import APP_VERSION, DOWNLOADS_DIR
@@ -164,13 +164,15 @@ async def serve_file(
 @asynccontextmanager
 async def lifespan(app: Litestar) -> AsyncIterator[None]:
     await asyncio.to_thread(jobs.init)
-    task = asyncio.create_task(worker.run())
+    tasks = [asyncio.create_task(worker.run()), asyncio.create_task(events.heartbeat())]
     try:
         yield
     finally:
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+        for task in tasks:
+            task.cancel()
+        for task in tasks:
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 class JobsController(Controller):
@@ -183,6 +185,7 @@ class JobsController(Controller):
         if not ytdlp.is_youtube(url):
             raise ValidationException("Enter a YouTube link, like https://www.youtube.com/watch?v=...")
         job = await asyncio.to_thread(jobs.create, url, data.format)
+        events.publish_job(job)
         worker.wake.set()
         return job
 
@@ -197,6 +200,7 @@ class JobsController(Controller):
             raise NotFoundException("That job no longer exists.")
         if result == "active":
             raise HTTPException(status_code=409, detail="Only finished jobs can be removed.")
+        events.publish_removed(job_id)
 
 
 app = Litestar(
@@ -206,9 +210,11 @@ app = Litestar(
         delete_legacy,
         serve_file,
         JobsController,
+        events.events,
         create_static_files_router(path="/static", directories=[STATIC_DIR]),
     ],
     lifespan=[lifespan],
+    plugins=[events.channels],
     openapi_config=OpenAPIConfig(
         title="youtube-downloader",
         version=APP_VERSION,

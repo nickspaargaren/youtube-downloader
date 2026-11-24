@@ -3,7 +3,7 @@ import json
 import time
 from asyncio.subprocess import PIPE, STDOUT
 
-from app import jobs, ytdlp
+from app import events, jobs, ytdlp
 from app.models import Job
 
 wake = asyncio.Event()
@@ -27,11 +27,15 @@ async def run() -> None:
             wake.clear()
             continue
         await process(job)
-        await asyncio.to_thread(jobs.trim)
+        for job_id in await asyncio.to_thread(jobs.trim):
+            events.publish_removed(job_id)
 
 
 async def process(job: Job) -> None:
+    job.status = "running"
+    job.progress = 0.0
     await asyncio.to_thread(jobs.mark_running, job.id)
+    events.publish_job(job)
     await asyncio.to_thread(ytdlp.prune_archive)
     before = await asyncio.to_thread(ytdlp.media_names)
     try:
@@ -41,7 +45,7 @@ async def process(job: Job) -> None:
             stderr=STDOUT,
         )
     except OSError:
-        await asyncio.to_thread(jobs.finish, job.id, "failed", "yt-dlp isn't installed on the server.", None)
+        await finish(job, "failed", "yt-dlp isn't installed on the server.", None)
         return
 
     lines: list[str] = []
@@ -56,6 +60,7 @@ async def process(job: Job) -> None:
             title, job.progress = progress
             if title:
                 job.title = title
+            events.publish_job(job)
             if time.monotonic() - last_write >= 1:
                 await asyncio.to_thread(jobs.set_progress, job.id, job.progress, job.title)
                 last_write = time.monotonic()
@@ -67,8 +72,16 @@ async def process(job: Job) -> None:
     if code == 0:
         saved = len(await asyncio.to_thread(ytdlp.media_names) - before)
         message = "Saved to your library." if saved else "Already in your library."
-        await asyncio.to_thread(jobs.finish, job.id, "done", message, None)
+        await finish(job, "done", message, None)
     else:
-        await asyncio.to_thread(
-            jobs.finish, job.id, "failed", ytdlp.friendly_error(lines), ytdlp.last_error(lines) or None
-        )
+        await finish(job, "failed", ytdlp.friendly_error(lines), ytdlp.last_error(lines) or None)
+
+
+async def finish(job: Job, status: str, message: str, detail: str | None) -> None:
+    job.status = status
+    job.message = message
+    job.detail = detail
+    if status == "done":
+        job.progress = 100.0
+    await asyncio.to_thread(jobs.finish, job.id, status, message, detail)
+    events.publish_job(job)
