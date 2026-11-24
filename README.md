@@ -37,3 +37,5 @@ To pin a version, change the tag in `docker-compose.yml` (for example `:1.0` or 
 ## Releases
 
 Releases are managed by [release-please](https://github.com/googleapis/release-please). Commits must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/); pull requests are checked by commitlint. Merging the release PR creates the GitHub Release and publishes the image.
+
+Commit conventions for contributors and coding agents are in [AGENTS.md](AGENTS.md).
