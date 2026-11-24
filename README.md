@@ -37,7 +37,16 @@ To pin a version, change the tag in `docker-compose.yml` (for example `:1.0` or 
 
 ## Releases
 
-Releases are managed by [release-please](https://github.com/googleapis/release-please). Commits must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/); pull requests are checked by commitlint. Merging the release PR creates the GitHub Release and publishes the image.
+Releases are managed by [release-please](https://github.com/googleapis/release-please). Commits must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/); pull requests are checked by commitlint.
+
+The flow:
+
+1. Push commits to `master`. release-please runs on every push.
+2. It opens or updates one Release PR titled `chore(master): release X.Y.Z`. The version comes from your commits: `fix:` bumps the patch, `feat:` the minor, and `feat!:` or a `BREAKING CHANGE:` footer the major. `docs:`, `chore:`, and `ci:` don't create a release.
+3. The Release PR contains the version bump and the changelog. Nothing is released yet.
+4. Merging the Release PR creates the `vX.Y.Z` tag, the GitHub Release, and the ghcr.io image.
+
+Don't create tags by hand, and don't edit `.release-please-manifest.json`. release-please manages both.
 
 Commit conventions for contributors and coding agents are in [AGENTS.md](AGENTS.md).
 
