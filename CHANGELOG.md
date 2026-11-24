@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/nickspaargaren/youtube-downloader/compare/v1.1.0...v1.1.1) (2026-11-24)
+
+
+### Bug Fixes
+
+* finish downloads when the client disconnects ([92fdf38](https://github.com/nickspaargaren/youtube-downloader/commit/92fdf3812075c05880db0a1bd0884b258be694f1))
+* show yt-dlp errors on the download page ([b5da249](https://github.com/nickspaargaren/youtube-downloader/commit/b5da249802831fe59cde35150dd0fcb1f583580f))
+
 ## [1.1.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.0.0...v1.1.0) (2026-11-24)
 
 
