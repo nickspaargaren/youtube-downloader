@@ -116,9 +116,16 @@ class Handler(BaseHTTPRequestHandler):
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
         )
         for line in p.stdout:
-            self.wfile.write(line.encode())
-            self.wfile.flush()
-        self.wfile.write(f"\nEXIT:{p.wait()}\n".encode())
+            try:
+                self.wfile.write(line.encode())
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+        code = p.wait()
+        try:
+            self.wfile.write(f"\nEXIT:{code}\n".encode())
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
 
 ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
