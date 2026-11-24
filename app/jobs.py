@@ -18,6 +18,7 @@ create table if not exists jobs (
     status text not null,
     progress real not null default 0,
     title text,
+    thumbnail text,
     message text,
     detail text,
     created_at text not null
@@ -44,6 +45,7 @@ def _job(row: sqlite3.Row) -> Job:
         status=row["status"],
         progress=row["progress"],
         title=row["title"],
+        thumbnail=row["thumbnail"],
         message=row["message"],
         detail=row["detail"],
         created_at=row["created_at"],
@@ -53,6 +55,9 @@ def _job(row: sqlite3.Row) -> Job:
 def init() -> None:
     with _db() as db:
         db.execute(SCHEMA)
+        columns = [row["name"] for row in db.execute("pragma table_info(jobs)")]
+        if "thumbnail" not in columns:
+            db.execute("alter table jobs add column thumbnail text")
         db.execute("update jobs set status = 'queued', progress = 0 where status = 'running'")
 
 
@@ -103,11 +108,11 @@ def mark_running(job_id: int) -> None:
         db.execute("update jobs set status = 'running', progress = 0 where id = ?", (job_id,))
 
 
-def set_progress(job_id: int, progress: float, title: str | None) -> None:
+def set_progress(job_id: int, progress: float, title: str | None, thumbnail: str | None) -> None:
     with _db() as db:
         db.execute(
-            "update jobs set progress = ?, title = coalesce(?, title) where id = ?",
-            (progress, title, job_id),
+            "update jobs set progress = ?, title = coalesce(?, title), thumbnail = coalesce(?, thumbnail) where id = ?",
+            (progress, title, thumbnail, job_id),
         )
 
 

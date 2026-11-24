@@ -202,22 +202,24 @@ button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
 .live[data-state=down] { color: var(--ember); }
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows > li { border-bottom: 1px solid var(--line); }
-.job { padding: 14px 0; }
+.job-body { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 16px; }
+.job-thumb[hidden] { display: none; }
+.job-info { min-width: 0; }
+.rows > .job { display: block; padding: 14px 0; }
 .job-head { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
 .job-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leader); }
 .job-state { flex: none; font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--leader-3); font-variant-numeric: tabular-nums; }
 .job[data-status=running] .job-state { color: var(--beam); }
 .job[data-status=done] .job-state { color: var(--phosphor); }
 .job[data-status=failed] .job-state { color: var(--ember); }
-.job .beam-track { margin-top: 10px; }
+.job .beam-track { margin-top: 10px; height: 6px; background: var(--reel-raised); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .job-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; min-height: 30px; }
 .job-meta { min-width: 0; font-size: 13px; color: var(--leader-3); overflow-wrap: anywhere; }
 .job[data-status=failed] .job-meta { color: var(--leader-2); }
-.queue .empty { padding: 24px 0; }
 .item { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px 0; }
 .item .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leader); text-decoration: none; font-size: 14px; }
 .item .name:hover { color: var(--beam); }
-.empty[hidden] { display: none; }
+.empty[hidden], [hidden] { display: none !important; }
 </style>
 <main>
 <header>
@@ -238,14 +240,13 @@ button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
 </form>
 <div id=status role=status hidden></div>
 </section>
-<section class=queue>
+<section class=queue id=queue-section hidden>
 <div class=section-head>
 <h2>Queue</h2>
 <span class=count id=queue-count></span>
 <span class=live id=live data-state=connecting>Connecting…</span>
 </div>
 <ul class=rows id=queue></ul>
-<p class=empty id=queue-empty>Nothing queued. Paste a link above to start.</p>
 </section>
 <section class=library>
 <div class=section-head><h2>Library</h2><span class=count id=count></span></div>
@@ -273,9 +274,10 @@ const makeRow = id => {
   const li = document.createElement("li");
   li.className = "job";
   li.dataset.id = id;
-  li.innerHTML = '<div class=job-head><span class=job-title></span><span class=job-state></span></div>' +
+  li.innerHTML = '<div class=job-body><img class="thumb job-thumb" alt="" loading=lazy referrerpolicy=no-referrer>' +
+    '<div class=job-info><div class=job-head><span class=job-title></span><span class=job-state></span></div>' +
     '<div class=beam-track><div class=beam-fill></div></div>' +
-    '<div class=job-foot><span class=job-meta></span><button class=delete hidden>Remove</button></div>';
+    '<div class=job-foot><span class=job-meta></span><button class=delete hidden>Remove</button></div></div></div>';
   return li;
 };
 
@@ -283,7 +285,7 @@ const order = () => {
   for (const job of [...jobs.values()].sort((a, b) => sortKey(a) - sortKey(b))) queue.append(rows.get(job.id));
   const active = [...jobs.values()].filter(j => j.status === "queued" || j.status === "running").length;
   $("queue-count").textContent = active ? `${active} active` : "";
-  $("queue-empty").hidden = jobs.size > 0;
+  $("queue-section").hidden = jobs.size === 0;
 };
 
 const renderJob = job => {
@@ -292,6 +294,9 @@ const renderJob = job => {
   const li = rows.get(job.id);
   li.dataset.status = job.status;
   li.querySelector(".job-title").textContent = job.title || job.url;
+  const thumb = li.querySelector(".job-thumb");
+  thumb.hidden = !job.thumbnail;
+  if (job.thumbnail && thumb.getAttribute("src") !== job.thumbnail) thumb.src = job.thumbnail;
   li.querySelector(".job-state").textContent = job.status === "running" ? `${LABELS.running} ${Math.round(job.progress)}%` : LABELS[job.status];
   li.querySelector(".beam-fill").style.width = `${job.status === "done" ? 100 : job.progress}%`;
   li.querySelector(".job-meta").textContent = job.status === "failed"

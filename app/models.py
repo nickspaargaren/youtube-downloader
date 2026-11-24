@@ -19,6 +19,7 @@ class Job(msgspec.Struct):
     created_at: str
     progress: float = 0.0
     title: str | None = None
+    thumbnail: str | None = None
     message: str | None = None
     detail: str | None = None
 

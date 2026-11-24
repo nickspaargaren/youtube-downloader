@@ -9,14 +9,14 @@ from app.models import Job
 wake = asyncio.Event()
 
 
-def parse_progress(line: str) -> tuple[str | None, float] | None:
+def parse_progress(line: str) -> tuple[str | None, str | None, float] | None:
     if not line.startswith("PROG\t"):
         return None
-    _, title, progress = line.split("\t", 2)
+    _, title, thumbnail, progress = line.split("\t", 3)
     data = json.loads(progress)
     total = data.get("total_bytes") or data.get("total_bytes_estimate") or 0
     percent = data.get("downloaded_bytes", 0) / total * 100 if total else 0.0
-    return json.loads(title), percent
+    return json.loads(title), json.loads(thumbnail), percent
 
 
 async def run() -> None:
@@ -57,12 +57,14 @@ async def process(job: Job) -> None:
             progress = parse_progress(line)
             if progress is None:
                 continue
-            title, job.progress = progress
+            title, thumbnail, job.progress = progress
             if title:
                 job.title = title
+            if thumbnail:
+                job.thumbnail = thumbnail
             events.publish_job(job)
             if time.monotonic() - last_write >= 1:
-                await asyncio.to_thread(jobs.set_progress, job.id, job.progress, job.title)
+                await asyncio.to_thread(jobs.set_progress, job.id, job.progress, job.title, job.thumbnail)
                 last_write = time.monotonic()
         code = await proc.wait()
     finally:
