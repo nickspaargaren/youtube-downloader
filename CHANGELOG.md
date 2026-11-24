@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2](https://github.com/nickspaargaren/youtube-downloader/compare/v1.2.1...v1.2.2) (2026-11-24)
+
+
+### Bug Fixes
+
+* prefer h264 so videos play in safari ([#12](https://github.com/nickspaargaren/youtube-downloader/issues/12)) ([3a807b4](https://github.com/nickspaargaren/youtube-downloader/commit/3a807b43a4a5c0f582a52252b771b97b67978e29))
+
 ## [1.2.1](https://github.com/nickspaargaren/youtube-downloader/compare/v1.2.0...v1.2.1) (2026-11-24)
 
 
