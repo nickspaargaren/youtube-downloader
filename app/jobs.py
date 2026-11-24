@@ -93,6 +93,11 @@ def remove(job_id: int) -> str | None:
         return "removed"
 
 
+def delete(job_id: int) -> None:
+    with _db() as db:
+        db.execute("delete from jobs where id = ?", (job_id,))
+
+
 def mark_running(job_id: int) -> None:
     with _db() as db:
         db.execute("update jobs set status = 'running', progress = 0 where id = ?", (job_id,))

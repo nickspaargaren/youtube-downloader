@@ -78,12 +78,13 @@ async def process(job: Job) -> None:
 
 
 async def finish(job: Job, status: str, message: str, detail: str | None) -> None:
+    if status == "done":
+        await asyncio.to_thread(jobs.delete, job.id)
+        events.publish_removed(job.id)
+        events.publish_library()
+        return
     job.status = status
     job.message = message
     job.detail = detail
-    if status == "done":
-        job.progress = 100.0
     await asyncio.to_thread(jobs.finish, job.id, status, message, detail)
     events.publish_job(job)
-    if status == "done":
-        events.publish_library()

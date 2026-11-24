@@ -26,7 +26,7 @@ Open http://localhost:8000, paste a URL, and click **Add to queue**. Downloads r
 
 ## Files
 
-Downloads are saved to the `downloads/` folder next to `docker-compose.yml`. Each video gets a thumbnail, and the library on the page has a Delete button that removes both. The last 50 finished downloads stay in the queue list; the job history is stored in `downloads/jobs.db`.
+Downloads are saved to the `downloads/` folder next to `docker-compose.yml`. Each video gets a thumbnail, and the library on the page has a Delete button that removes both. Finished downloads move from the queue to the library. Failed jobs stay in the queue with their error until you remove them; the last 50 are kept, and the job history is stored in `downloads/jobs.db`.
 
 ## API
 
