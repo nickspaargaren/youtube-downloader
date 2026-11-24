@@ -8,6 +8,8 @@ RUN apk add --no-cache ffmpeg deno \
     && mkdir /downloads && chown app /downloads
 COPY --from=build /venv /venv
 COPY app.py /app/app.py
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 ENV PATH=/venv/bin:$PATH
 USER app
 VOLUME /downloads

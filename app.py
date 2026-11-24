@@ -4,7 +4,8 @@ import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote
 
-PAGE = """<!doctype html><title>yt-dlp</title><h1>Download a video</h1>
+PAGE = """<!doctype html><title>yt-dlp</title><small>Version {version}</small>
+<h1>Download a video</h1>
 <form><input name=url type=url placeholder="https://www.youtube.com/watch?v=..." size=60 required> <select name=format><option value=video>Video (mp4)</option><option value=audio>Audio (mp3)</option></select> <button>Download</button></form>
 <progress id=bar max=100 value=0 hidden></progress> <p id=status></p>
 <h2>Downloads</h2><div id=files>{files}</div>
@@ -65,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/files/"):
             return self.serve_file(unquote(self.path[len("/files/"):]))
-        page = PAGE.replace("{files}", files()).encode()
+        page = PAGE.replace("{files}", files()).replace("{version}", os.environ.get("APP_VERSION", "dev")).encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(page)))
