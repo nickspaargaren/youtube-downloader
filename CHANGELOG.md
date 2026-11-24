@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.1](https://github.com/nickspaargaren/youtube-downloader/compare/v1.3.0...v1.3.1) (2026-11-24)
+
+
+### Bug Fixes
+
+* re-download videos deleted from the library ([2cc0209](https://github.com/nickspaargaren/youtube-downloader/commit/2cc0209dd8e93c26f3b50a15b6c41b3918956776))
+* remove product name from eyebrow on download page ([1e2a532](https://github.com/nickspaargaren/youtube-downloader/commit/1e2a53288e79c81c3bb76eb640face287465c47d))
+* show clear messages for failed downloads and deletes ([0722236](https://github.com/nickspaargaren/youtube-downloader/commit/0722236d0237d14443ea4470a6f1e2ce692636e3))
+
 ## [1.3.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.2.2...v1.3.0) (2026-11-24)
 
 
