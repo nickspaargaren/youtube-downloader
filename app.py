@@ -1,8 +1,9 @@
 import html
+import json
 import os
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, quote, unquote
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 PAGE = """<!doctype html>
 <html lang=en>
@@ -124,8 +125,23 @@ button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
   color: var(--leader-3);
   font-variant-numeric: tabular-nums;
 }
-#status { min-height: 20px; margin: 16px 0 0; font-size: 13px; color: var(--leader-2); }
-#status:empty { display: none; }
+#status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  background: var(--gate);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px;
+  color: var(--leader-2);
+}
+#status .title { font-weight: 500; color: var(--leader); }
+#status .detail { font: 400 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--leader-3); overflow-wrap: anywhere; }
+#status.error { background: rgba(224, 112, 90, 0.08); box-shadow: inset 3px 0 0 var(--ember), inset 0 0 0 1px rgba(224, 112, 90, 0.2); }
+#status.error .title { color: var(--leader); }
+#status.ok { background: rgba(156, 201, 138, 0.07); box-shadow: inset 3px 0 0 var(--phosphor), inset 0 0 0 1px rgba(156, 201, 138, 0.18); }
 .library { margin-top: 48px; }
 .library-head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .count { font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--leader-3); font-variant-numeric: tabular-nums; }
@@ -173,8 +189,8 @@ button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
   font-size: 13px;
 }
 .delete:hover { color: var(--ember); border-color: rgba(224, 112, 90, 0.3); background: rgba(224, 112, 90, 0.08); }
+.delete:disabled { opacity: 0.5; cursor: progress; }
 .empty { margin: 0; padding: 40px 0; text-align: center; color: var(--leader-3); }
-footer { margin-top: 48px; font-size: 12px; color: var(--leader-3); }
 @media (max-width: 560px) {
   main { padding: 32px 16px 72px; }
   #files li { grid-template-columns: 88px minmax(0, 1fr); }
@@ -206,7 +222,7 @@ footer { margin-top: 48px; font-size: 12px; color: var(--leader-3); }
 <div class=beam-track><div class=beam-fill id=bar></div></div>
 <div class=beam-readout><span>Transferring</span><span id=pct>0%</span></div>
 </div>
-<p id=status role=status></p>
+<div id=status role=status hidden></div>
 </section>
 <section class=library>
 <div class=library-head><h2>Library</h2><span class=count id=count>{count}</span></div>
@@ -214,18 +230,29 @@ footer { margin-top: 48px; font-size: 12px; color: var(--leader-3); }
 </section>
 </main>
 <script>
-const form = document.querySelector("form"), beam = document.getElementById("beam"), bar = document.getElementById("bar"), pct = document.getElementById("pct"), status = document.getElementById("status"), submit = form.querySelector("button");
+const form = document.querySelector("form"), beam = document.getElementById("beam"), bar = document.getElementById("bar"), pct = document.getElementById("pct"), status = document.getElementById("status"), submit = form.querySelector("button"), files = document.getElementById("files"), count = document.getElementById("count");
 const setPct = value => { bar.style.width = value + "%"; pct.textContent = Math.round(value) + "%"; };
+const setStatus = (kind, title, detail) => {
+  status.className = kind || "";
+  const t = document.createElement("span"); t.className = "title"; t.textContent = title;
+  status.replaceChildren(t);
+  if (detail) { const d = document.createElement("span"); d.className = "detail"; d.textContent = detail; status.append(d); }
+  status.hidden = !title;
+};
+const refreshLibrary = async () => {
+  const doc = new DOMParser().parseFromString(await (await fetch("/")).text(), "text/html");
+  files.innerHTML = doc.getElementById("files").innerHTML;
+  count.textContent = doc.getElementById("count").textContent;
+};
 form.onsubmit = async e => {
   e.preventDefault();
-  beam.hidden = false; setPct(0); status.textContent = "Downloading..."; submit.disabled = true;
+  beam.hidden = false; setPct(0); submit.disabled = true; setStatus("", "Downloading...");
   let text = "";
   try {
     const res = await fetch("/download", {method: "POST", body: new URLSearchParams(new FormData(form))});
-    if (res.status === 400) {
-      beam.hidden = true;
-      submit.disabled = false;
-      status.textContent = "Please enter a valid URL starting with http.";
+    if (!res.ok) {
+      beam.hidden = true; submit.disabled = false;
+      setStatus("error", await res.text());
       return;
     }
     const reader = res.body.getReader(), decoder = new TextDecoder();
@@ -237,34 +264,60 @@ form.onsubmit = async e => {
       if (pct) setPct(parseFloat(pct[1]));
     }
   } catch (err) {
-    beam.hidden = true;
-    submit.disabled = false;
-    status.textContent = "Could not reach the server. Try again.";
+    beam.hidden = true; submit.disabled = false;
+    setStatus("error", "Couldn't reach the server.", "Check that it is running, then try again.");
     return;
   }
-  submit.disabled = false;
-  const errors = text.split("\\n").filter(line => line.startsWith("ERROR:"));
-  const exit = (text.match(/EXIT:(\\d+)/) || [])[1];
-  if (exit === "0") status.textContent = "Done.";
-  else if (errors.length) status.textContent = errors[errors.length - 1];
-  else status.textContent = `Download failed (exit code ${exit ?? "unknown"}). Check the server logs for details.`;
-  const doc = new DOMParser().parseFromString(await (await fetch("/")).text(), "text/html");
-  document.getElementById("files").innerHTML = doc.getElementById("files").innerHTML;
-  document.getElementById("count").textContent = doc.getElementById("count").textContent;
+  beam.hidden = true; submit.disabled = false;
+  const line = text.split("\\n").reverse().find(l => l.startsWith("RESULT:"));
+  if (!line) {
+    setStatus("error", "The download stopped unexpectedly.", "Check the library before trying again.");
+  } else {
+    const result = JSON.parse(line.slice("RESULT:".length));
+    if (result.exit !== 0) setStatus("error", result.message, result.detail);
+    else if (result.saved) setStatus("ok", "Saved to your library.");
+    else setStatus("", "Already in your library.");
+  }
+  await refreshLibrary();
 };
-document.getElementById("files").onclick = async e => {
+files.onclick = async e => {
   const name = e.target.dataset.name;
   if (!name || !confirm(`Delete ${name}?`)) return;
-  await fetch("/delete", {method: "POST", body: new URLSearchParams({name})});
-  e.target.parentElement.remove();
-  const count = document.getElementById("count"), n = document.querySelectorAll("#files li").length;
-  count.textContent = `${n} item${n === 1 ? "" : "s"}`;
+  const row = e.target.closest("li");
+  e.target.disabled = true;
+  try {
+    const res = await fetch("/delete", {method: "POST", body: new URLSearchParams({name})});
+    if (!res.ok && res.status !== 404) throw new Error(await res.text());
+    row.remove();
+    const n = files.querySelectorAll("li").length;
+    count.textContent = `${n} item${n === 1 ? "" : "s"}`;
+  } catch (err) {
+    e.target.disabled = false;
+    setStatus("error", `Couldn't delete ${name}.`, err.message);
+    status.scrollIntoView({block: "nearest"});
+  }
 };
 </script>"""
 
+ERROR_MESSAGES = [
+    ("sign in to confirm your age", "This video is age-restricted, so it can't be downloaded."),
+    ("private video", "This video is private."),
+    ("members-only", "This video is only available to channel members."),
+    ("video unavailable", "This video isn't available."),
+    ("is unavailable", "This video isn't available."),
+    ("unsupported url", "That link isn't supported. Paste a YouTube video link."),
+    ("http error 429", "YouTube is limiting requests. Wait a few minutes and try again."),
+    ("no space left on device", "The server is out of disk space."),
+    ("unable to download", "Couldn't reach YouTube. Check the server's connection and try again."),
+]
+
+
+def media_names():
+    return {name for name in os.listdir("/downloads") if name.endswith((".mp4", ".mp3"))}
+
 
 def files():
-    names = sorted(name for name in os.listdir("/downloads") if name.endswith((".mp4", ".mp3")))
+    names = sorted(media_names())
     if not names:
         return '<p class=empty>Nothing here yet. Paste a link above to start.</p>'
     items = []
@@ -276,7 +329,7 @@ def files():
 
 
 def count():
-    n = sum(1 for name in os.listdir("/downloads") if name.endswith((".mp4", ".mp3")))
+    n = len(media_names())
     return f"{n} item{'' if n == 1 else 's'}"
 
 
@@ -293,6 +346,25 @@ def prune_archive():
             f.writelines(keep)
 
 
+def is_youtube(url):
+    parts = urlparse(url)
+    host = (parts.hostname or "").lower()
+    return parts.scheme in ("http", "https") and (host in ("youtube.com", "youtu.be") or host.endswith(".youtube.com"))
+
+
+def friendly_error(lines):
+    text = "\n".join(lines).lower()
+    for needle, message in ERROR_MESSAGES:
+        if needle in text:
+            return message
+    return "The download failed."
+
+
+def last_error(lines):
+    errors = [line[len("ERROR:"):].strip() for line in lines if line.startswith("ERROR:")]
+    return errors[-1][:240] if errors else ""
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/files/"):
@@ -303,6 +375,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(page)))
         self.end_headers()
         self.wfile.write(page)
+
+    def reply(self, code, text):
+        body = text.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def serve_file(self, name):
         path = os.path.join("/downloads", os.path.basename(name))
@@ -331,47 +411,64 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(chunk)
                 length -= len(chunk)
 
+    def delete(self, name):
+        name = os.path.basename(name)
+        path = os.path.join("/downloads", name)
+        if not name.endswith((".mp4", ".mp3")) or not os.path.isfile(path):
+            return self.reply(404, "That file is no longer in the library.")
+        try:
+            for file in (name, name[:-4] + ".jpg"):
+                if os.path.isfile(os.path.join("/downloads", file)):
+                    os.remove(os.path.join("/downloads", file))
+        except OSError:
+            return self.reply(500, "The file couldn't be deleted. Check the server's permissions.")
+        self.reply(200, "Deleted")
+
     def do_POST(self):
         params = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
         if self.path == "/delete":
-            name = os.path.basename(params.get("name", [""])[0])
-            if name.endswith((".mp4", ".mp3")):
-                for file in (name, name[:-4] + ".jpg"):
-                    if os.path.isfile(os.path.join("/downloads", file)):
-                        os.remove(os.path.join("/downloads", file))
-            self.send_response(200)
-            self.end_headers()
-            return
+            return self.delete(params.get("name", [""])[0])
         url = params.get("url", [""])[0].strip()
-        if not url.startswith("http"):
-            return self.send_error(400, "Invalid URL")
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.send_header("Connection", "close")
-        self.end_headers()
+        if not is_youtube(url):
+            return self.reply(400, "Enter a YouTube link, like https://www.youtube.com/watch?v=...")
         prune_archive()
         if params.get("format", ["video"])[0] == "audio":
             fmt = ["-x", "--audio-format", "mp3"]
         else:
             fmt = ["--merge-output-format", "mp4", "-S", "vcodec:h264,ext:mp4:m4a"]
-        p = subprocess.Popen(
-            ["yt-dlp", "--no-playlist", "--newline", "--remote-components", "ejs:github",
-             *fmt,
-             "--write-thumbnail", "--convert-thumbnails", "jpg",
-             "--sponsorblock-mark", "all",
-             "--download-archive", "/downloads/archive.txt",
-             "-P", "/downloads", "-o", "%(title)s [%(id)s].%(ext)s", url],
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
-        )
+        before = media_names()
+        try:
+            p = subprocess.Popen(
+                ["yt-dlp", "--no-playlist", "--newline", "--remote-components", "ejs:github",
+                 *fmt,
+                 "--write-thumbnail", "--convert-thumbnails", "jpg",
+                 "--sponsorblock-mark", "all",
+                 "--download-archive", "/downloads/archive.txt",
+                 "-P", "/downloads", "-o", "%(title)s [%(id)s].%(ext)s", url],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+            )
+        except OSError:
+            return self.reply(500, "yt-dlp isn't installed on the server.")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        lines = []
         for line in p.stdout:
+            line = line.rstrip("\n")
+            lines.append(line)
             try:
-                self.wfile.write(line.encode())
+                self.wfile.write((line + "\n").encode())
                 self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):
                 pass
         code = p.wait()
+        result = {"exit": code, "saved": len(media_names() - before)}
+        if code != 0:
+            result["message"] = friendly_error(lines)
+            result["detail"] = last_error(lines)
         try:
-            self.wfile.write(f"\nEXIT:{code}\n".encode())
+            self.wfile.write(f"\nRESULT:{json.dumps(result)}\n".encode())
         except (BrokenPipeError, ConnectionResetError):
             pass
 
