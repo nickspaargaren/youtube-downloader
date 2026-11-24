@@ -221,6 +221,8 @@ button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
 .job-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leader); }
 .job-state { flex: none; font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--leader-3); font-variant-numeric: tabular-nums; }
 .job[data-status=running] .job-state { color: var(--beam); }
+.job.processing .beam-fill { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.4; } }
 .job[data-status=done] .job-state { color: var(--phosphor); }
 .job[data-status=failed] .job-state { color: var(--ember); }
 .job .beam-track { margin-top: 10px; height: 6px; background: var(--reel-raised); box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -312,8 +314,10 @@ const renderJob = job => {
   li.querySelector(".job-placeholder").hidden = !!job.thumbnail;
   li.querySelector(".job-media").hidden = job.status === "failed";
   if (job.thumbnail && thumb.getAttribute("src") !== job.thumbnail) thumb.src = job.thumbnail;
-  li.querySelector(".job-state").textContent = job.status === "running" ? `${LABELS.running} ${Math.round(job.progress)}%` : LABELS[job.status];
-  li.querySelector(".beam-fill").style.width = `${job.status === "done" ? 100 : job.progress}%`;
+  const processing = job.status === "running" && !!job.phase;
+  li.classList.toggle("processing", processing);
+  li.querySelector(".job-state").textContent = processing ? job.phase : job.status === "running" ? `${LABELS.running} ${Math.round(job.progress)}%` : LABELS[job.status];
+  li.querySelector(".beam-fill").style.width = `${job.status === "done" || processing ? 100 : job.progress}%`;
   const meta = li.querySelector(".job-meta");
   meta.textContent = job.message || "";
   meta.title = job.detail || "";
