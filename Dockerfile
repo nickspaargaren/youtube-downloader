@@ -1,6 +1,7 @@
 FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d /uv /bin/uv
-RUN uv venv /venv && VIRTUAL_ENV=/venv uv pip install yt-dlp==2026.11.23
+COPY requirements.txt /requirements.txt
+RUN uv venv /venv && VIRTUAL_ENV=/venv uv pip install -r /requirements.txt
 
 FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 RUN apk add --no-cache ffmpeg deno \
