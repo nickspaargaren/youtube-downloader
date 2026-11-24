@@ -1,32 +1,39 @@
 # youtube-downloader
 
-Minimal yt-dlp container with a localhost web UI. Paste a YouTube URL, and the video is saved to a Docker volume.
+Minimal yt-dlp container with a localhost web UI. Paste a YouTube URL, and the video is saved to `downloads/` next to `docker-compose.yml`.
 
 ## Setup
 
-Requires Docker with Compose. Builds for macOS (Apple Silicon) and Raspberry Pi 3 running 64-bit OS.
+Requires Docker with Compose. Images are published for Raspberry Pi 3 (64-bit OS) and Apple Silicon Macs.
+
+The image is private, so log in once with a GitHub token that has the `read:packages` scope:
 
 ```sh
-docker compose up -d --build
+echo "$GITHUB_TOKEN" | docker login ghcr.io -u <your-github-username> --password-stdin
+```
+
+Then start the app:
+
+```sh
+docker compose pull
+docker compose up -d
 ```
 
 Open http://localhost:8000, paste a URL, and click **Download**.
 
 ## Files
 
-Downloads are saved to the `downloads/` folder next to `docker-compose.yml`.
+Downloads are saved to the `downloads/` folder next to `docker-compose.yml`. Each video gets a thumbnail, and the list on the page has a Delete button that removes both.
 
-## Stop / update
-
-```sh
-docker compose down          # stop (volume is kept)
-docker compose up -d --build # rebuild after changes
-```
-
-## Multi-arch builds (optional)
-
-The image is built for the host architecture by default. For a Raspberry Pi 3 (64-bit OS) built from a Mac:
+## Update / stop
 
 ```sh
-docker buildx build --platform linux/arm64 -t youtube-downloader --load .
+docker compose pull && docker compose up -d   # update to the latest release
+docker compose down                           # stop
 ```
+
+To pin a version, change the tag in `docker-compose.yml` (for example `:1.0` or `:1.0.0`).
+
+## Releases
+
+Releases are managed by [release-please](https://github.com/googleapis/release-please). Commits must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/); pull requests are checked by commitlint. Merging the release PR creates the GitHub Release and publishes the image.

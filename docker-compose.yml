@@ -1,7 +1,6 @@
 services:
   ytdl:
-    build: .
-    image: youtube-downloader
+    image: ghcr.io/nickspaargaren/youtube-downloader:latest
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
