@@ -7,6 +7,13 @@
       "sourceType": "github",
       "skillPath": ".claude/skills/interface-design/SKILL.md",
       "computedHash": "1491bb966a2c289550e0d6eb25c19b0570ead479240f6b2ba5766d94599ea744"
+    },
+    "litestar": {
+      "source": "litestar-org/litestar-skills",
+      "commit": "002e39a722836484ecb0487f8e1ed3bc122f7fe4",
+      "sourceType": "github",
+      "skillPath": "skills/litestar/SKILL.md",
+      "computedHash": "e39bd34d6c62a2a6ac5e2b492202ae299a713714527cbe408947c941e642111a"
     }
   }
 }
