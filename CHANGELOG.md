@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/nickspaargaren/youtube-downloader/compare/v1.4.0...v1.4.1) (2026-11-24)
+
+
+### Bug Fixes
+
+* show queued downloads immediately with a placeholder ([7ed13f9](https://github.com/nickspaargaren/youtube-downloader/commit/7ed13f9fe8cac8280dca3681578ec55fdf39983f))
+
 ## [1.4.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.3.1...v1.4.0) (2026-11-24)
 
 
