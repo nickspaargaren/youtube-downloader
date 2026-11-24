@@ -280,6 +280,19 @@ def count():
     return f"{n} item{'' if n == 1 else 's'}"
 
 
+def prune_archive():
+    path = "/downloads/archive.txt"
+    if not os.path.isfile(path):
+        return
+    names = os.listdir("/downloads")
+    with open(path) as f:
+        lines = f.readlines()
+    keep = [line for line in lines if not (len(line.split()) == 2 and not any(f"[{line.split()[1]}]." in n for n in names))]
+    if len(keep) != len(lines):
+        with open(path, "w") as f:
+            f.writelines(keep)
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/files/"):
@@ -336,6 +349,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Connection", "close")
         self.end_headers()
+        prune_archive()
         if params.get("format", ["video"])[0] == "audio":
             fmt = ["-x", "--audio-format", "mp3"]
         else:
