@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/nickspaargaren/youtube-downloader/compare/v1.2.0...v1.2.1) (2026-11-24)
+
+
+### Bug Fixes
+
+* restore download form script ([a843e7c](https://github.com/nickspaargaren/youtube-downloader/commit/a843e7c7b4b2d08f71cf7beaedc0e64bb50d040d))
+
 ## [1.2.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.1.1...v1.2.0) (2026-11-24)
 
 
