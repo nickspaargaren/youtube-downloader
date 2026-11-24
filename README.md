@@ -6,7 +6,9 @@ Minimal yt-dlp container with a localhost web UI. Paste a YouTube URL, and the v
 
 Requires Docker with Compose. Images are published for Raspberry Pi 3 (64-bit OS) and Apple Silicon Macs.
 
-The image is private, so log in once with a GitHub token that has the `read:packages` scope:
+The image is private, so log in once with a GitHub token that has the `read:packages` scope. Create one at [GitHub token settings](https://github.com/settings/tokens). Use a classic token, since fine-grained tokens don't support `read:packages` for ghcr.io.
+
+Then log in:
 
 ```sh
 echo "$GITHUB_TOKEN" | docker login ghcr.io -u <your-github-username> --password-stdin
