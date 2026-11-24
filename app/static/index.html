@@ -203,6 +203,15 @@ button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows > li { border-bottom: 1px solid var(--line); }
 .job-body { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 16px; }
+.job-body:has(> .job-thumb[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.job[data-status=failed] .beam-track { display: none; }
+.job[data-status=failed] .job-title { color: var(--leader-2); }
+.job .delete, .item .delete { color: var(--leader-2); border-color: var(--line-strong); }
+.job .delete:hover, .item .delete:hover { color: var(--ember); }
+@media (max-width: 560px) {
+  .rows > .item { grid-template-columns: 88px minmax(0, 1fr) auto; }
+  .item .delete { grid-column: auto; padding-left: 10px; }
+}
 .job-thumb[hidden] { display: none; }
 .job-info { min-width: 0; }
 .rows > .job { display: block; padding: 14px 0; }
@@ -303,9 +312,9 @@ const renderJob = job => {
   if (job.thumbnail && thumb.getAttribute("src") !== job.thumbnail) thumb.src = job.thumbnail;
   li.querySelector(".job-state").textContent = job.status === "running" ? `${LABELS.running} ${Math.round(job.progress)}%` : LABELS[job.status];
   li.querySelector(".beam-fill").style.width = `${job.status === "done" ? 100 : job.progress}%`;
-  li.querySelector(".job-meta").textContent = job.status === "failed"
-    ? [job.message, job.detail].filter(Boolean).join(" ")
-    : job.message || "";
+  const meta = li.querySelector(".job-meta");
+  meta.textContent = job.message || "";
+  meta.title = job.detail || "";
   const remove = li.querySelector(".delete");
   remove.hidden = job.status !== "done" && job.status !== "failed";
   order();
@@ -324,13 +333,15 @@ const replaceJobs = list => {
   list.forEach(renderJob);
 };
 
+const displayName = name => name.replace(/ \[[^\]]+\](?=\.\w+$)/, "");
+
 const libraryRow = item => {
   const li = document.createElement("li");
   li.className = "item";
   const thumb = item.thumbnail
     ? Object.assign(document.createElement("img"), {className: "thumb", src: `/files/${encodeURIComponent(item.thumbnail)}`, alt: "", loading: "lazy"})
     : Object.assign(document.createElement("span"), {className: "thumb-empty"});
-  const link = Object.assign(document.createElement("a"), {className: "name", href: `/files/${encodeURIComponent(item.name)}`, textContent: item.name});
+  const link = Object.assign(document.createElement("a"), {className: "name", href: `/files/${encodeURIComponent(item.name)}`, textContent: displayName(item.name), title: item.name});
   const remove = Object.assign(document.createElement("button"), {className: "delete", textContent: "Delete"});
   remove.onclick = async () => {
     if (!confirm(`Delete ${item.name}?`)) return;
