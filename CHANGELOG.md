@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.1.1...v1.2.0) (2026-11-24)
+
+
+### Features
+
+* show docker image version in ui ([64f2b4e](https://github.com/nickspaargaren/youtube-downloader/commit/64f2b4eb65d67bd87a04007eb785b28b2dfb2997))
+
 ## [1.1.1](https://github.com/nickspaargaren/youtube-downloader/compare/v1.1.0...v1.1.1) (2026-11-24)
 
 
