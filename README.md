@@ -54,3 +54,5 @@ The rules live in `commitlint.config.js` and extend `@commitlint/config-conventi
 ```sh
 npx commitlint --from HEAD~1 --to HEAD
 ```
+
+Husky runs commitlint on every commit. It's installed by `npm install`, which runs the `prepare` script. A commit with a non-conventional message is rejected before it's created.
