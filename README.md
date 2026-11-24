@@ -22,11 +22,24 @@ docker compose pull
 docker compose up -d
 ```
 
-Open http://localhost:8000, paste a URL, and click **Download**.
+Open http://localhost:8000, paste a URL, and click **Add to queue**. Downloads run one at a time in the background, so you can close the page and come back later. The queue and library update live without reloading.
 
 ## Files
 
-Downloads are saved to the `downloads/` folder next to `docker-compose.yml`. Each video gets a thumbnail, and the list on the page has a Delete button that removes both.
+Downloads are saved to the `downloads/` folder next to `docker-compose.yml`. Each video gets a thumbnail, and the library on the page has a Delete button that removes both. The last 50 finished downloads stay in the queue list; the job history is stored in `downloads/jobs.db`.
+
+## API
+
+The API is documented at http://localhost:8000/schema (Scalar UI), with the raw OpenAPI 3.1 schema at `/schema/openapi.json`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/jobs` | Queue a download (`{"url": "...", "format": "video" \| "audio"}`) |
+| GET | `/api/jobs` | List queued, running, and recent finished jobs |
+| DELETE | `/api/jobs/{id}` | Remove a finished job |
+| GET | `/api/events` | Live updates (Server-Sent Events) |
+| GET | `/api/library` | List files in the library |
+| DELETE | `/api/library/{name}` | Delete a file and its thumbnail |
 
 ## Update / stop
 
@@ -36,6 +49,18 @@ docker compose down                           # stop
 ```
 
 To pin a version, change the tag in `docker-compose.yml` (for example `:1.0` or `:1.0.0`).
+
+## Local development
+
+The app is Python with [Litestar](https://litestar.dev) and uvicorn. Install the pinned dependencies, fetch the Scalar API docs script (the Docker build does this automatically), and run the server:
+
+```sh
+pip install -r requirements.txt
+mkdir -p app/static/vendor && curl -fsSL https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.83.0 -o app/static/vendor/scalar.js
+DOWNLOADS_DIR=./downloads uvicorn app.main:app --port 8000
+```
+
+`yt-dlp` and `ffmpeg` must be on your `PATH`.
 
 ## Releases
 
