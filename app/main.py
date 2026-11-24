@@ -10,12 +10,17 @@ import msgspec
 from litestar import Litestar, Response, get, post
 from litestar.enums import MediaType
 from litestar.exceptions import NotFoundException
+from litestar.openapi import OpenAPIConfig
+from litestar.openapi.plugins import ScalarRenderPlugin
 from litestar.params import HeaderParameter, URLEncodedBody
 from litestar.response import Stream
+from litestar.static_files import create_static_files_router
 
 from app import ytdlp
 from app.page import PAGE
 from app.settings import APP_VERSION, DOWNLOADS_DIR
+
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 class DownloadForm(msgspec.Struct):
@@ -154,4 +159,17 @@ async def serve_file(
     )
 
 
-app = Litestar(route_handlers=[page, download, delete, serve_file])
+app = Litestar(
+    route_handlers=[
+        page,
+        download,
+        delete,
+        serve_file,
+        create_static_files_router(path="/static", directories=[STATIC_DIR]),
+    ],
+    openapi_config=OpenAPIConfig(
+        title="youtube-downloader",
+        version=APP_VERSION,
+        render_plugins=[ScalarRenderPlugin(path="/", js_url="/static/vendor/scalar.js")],
+    ),
+)

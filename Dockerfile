@@ -9,6 +9,7 @@ RUN apk add --no-cache ffmpeg deno \
     && mkdir /downloads && chown app /downloads
 COPY --from=build /venv /venv
 COPY app /app/app
+ADD --checksum=sha256:dca741e8aac648751e3787945440eee5856ef11064c85753533168440c22f1c9 --chmod=644 https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.83.0 /app/app/static/vendor/scalar.js
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 ENV PATH=/venv/bin:$PATH
