@@ -1,0 +1,23 @@
+from typing import Literal
+
+import msgspec
+
+Format = Literal["video", "audio"]
+Status = Literal["queued", "running", "done", "failed"]
+
+
+class JobCreate(msgspec.Struct):
+    url: str
+    format: Format = "video"
+
+
+class Job(msgspec.Struct):
+    id: int
+    url: str
+    format: Format
+    status: Status
+    created_at: str
+    progress: float = 0.0
+    title: str | None = None
+    message: str | None = None
+    detail: str | None = None
