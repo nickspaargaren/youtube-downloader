@@ -1,0 +1,117 @@
+import html
+import os
+import subprocess
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, quote, unquote
+
+PAGE = """<!doctype html><title>yt-dlp</title><h1>Download a video</h1>
+<form><input name=url type=url placeholder="https://www.youtube.com/watch?v=..." size=60 required> <button>Download</button></form>
+<progress id=bar max=100 value=0 hidden></progress> <p id=status></p>
+<h2>Downloads</h2><div id=files>{files}</div>
+<script>
+const form = document.querySelector("form"), bar = document.getElementById("bar"), status = document.getElementById("status");
+form.onsubmit = async e => {
+  e.preventDefault();
+  bar.hidden = false; bar.value = 0; status.textContent = "Downloading...";
+  const res = await fetch("/download", {method: "POST", body: new URLSearchParams(new FormData(form))});
+  const reader = res.body.getReader(), decoder = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, {stream: true});
+    const pct = [...text.matchAll(/(\\d+(?:\\.\\d+)?)%/g)].pop();
+    if (pct) bar.value = parseFloat(pct[1]);
+  }
+  status.textContent = text.includes("EXIT:0") ? "Done." : "Failed.";
+  const doc = new DOMParser().parseFromString(await (await fetch("/")).text(), "text/html");
+  document.getElementById("files").innerHTML = doc.getElementById("files").innerHTML;
+};
+document.getElementById("files").onclick = async e => {
+  const name = e.target.dataset.name;
+  if (!name || !confirm(`Delete ${name}?`)) return;
+  await fetch("/delete", {method: "POST", body: new URLSearchParams({name})});
+  e.target.parentElement.remove();
+};
+</script>"""
+
+
+def files():
+    names = sorted(name for name in os.listdir("/downloads") if name.endswith(".mp4"))
+    items = []
+    for name in names:
+        thumb = name[:-4] + ".jpg"
+        img = f'<img src="/files/{quote(thumb)}" width=160> ' if os.path.isfile(os.path.join("/downloads", thumb)) else ""
+        items.append(f'<li>{img}<a href="/files/{quote(name)}">{html.escape(name)}</a> <button data-name="{html.escape(name)}">Delete</button></li>')
+    return "<ul>" + "".join(items) + "</ul>"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.startswith("/files/"):
+            return self.serve_file(unquote(self.path[len("/files/"):]))
+        page = PAGE.replace("{files}", files()).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(page)))
+        self.end_headers()
+        self.wfile.write(page)
+
+    def serve_file(self, name):
+        path = os.path.join("/downloads", os.path.basename(name))
+        if not os.path.isfile(path):
+            return self.send_error(404)
+        size = os.path.getsize(path)
+        start, end, code = 0, size - 1, 200
+        if rng := self.headers.get("Range"):
+            first, last = rng.removeprefix("bytes=").split("-")
+            start = int(first) if first else size - int(last)
+            end = min(int(last) if first and last else size - 1, size - 1)
+            code = 206
+        length = end - start + 1
+        self.send_response(code)
+        self.send_header("Content-Type", "image/jpeg" if name.endswith(".jpg") else "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        if code == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        with open(path, "rb") as f:
+            f.seek(start)
+            while length > 0:
+                chunk = f.read(min(1 << 20, length))
+                self.wfile.write(chunk)
+                length -= len(chunk)
+
+    def do_POST(self):
+        params = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
+        if self.path == "/delete":
+            name = os.path.basename(params.get("name", [""])[0])
+            if name.endswith(".mp4"):
+                for file in (name, name[:-4] + ".jpg"):
+                    if os.path.isfile(os.path.join("/downloads", file)):
+                        os.remove(os.path.join("/downloads", file))
+            self.send_response(200)
+            self.end_headers()
+            return
+        url = params.get("url", [""])[0].strip()
+        if not url.startswith("http"):
+            return self.send_error(400, "Invalid URL")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        p = subprocess.Popen(
+            ["yt-dlp", "--no-playlist", "--newline", "--remote-components", "ejs:github",
+             "--merge-output-format", "mp4", "-S", "ext:mp4:m4a",
+             "--write-thumbnail", "--convert-thumbnails", "jpg",
+             "-P", "/downloads", "-o", "%(title)s [%(id)s].%(ext)s", url],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+        )
+        for line in p.stdout:
+            self.wfile.write(line.encode())
+            self.wfile.flush()
+        self.wfile.write(f"\nEXIT:{p.wait()}\n".encode())
+
+
+ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
