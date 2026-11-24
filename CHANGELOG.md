@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.4.1...v1.5.0) (2026-11-24)
+
+
+### Features
+
+* show processing phase in the queue ([#20](https://github.com/nickspaargaren/youtube-downloader/issues/20)) ([36e106c](https://github.com/nickspaargaren/youtube-downloader/commit/36e106c0604c61514410519c6fd03ba4d05ccca1))
+
 ## [1.4.1](https://github.com/nickspaargaren/youtube-downloader/compare/v1.4.0...v1.4.1) (2026-11-24)
 
 
