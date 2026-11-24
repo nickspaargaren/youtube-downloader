@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote
 
 PAGE = """<!doctype html><title>yt-dlp</title><h1>Download a video</h1>
-<form><input name=url type=url placeholder="https://www.youtube.com/watch?v=..." size=60 required> <button>Download</button></form>
+<form><input name=url type=url placeholder="https://www.youtube.com/watch?v=..." size=60 required> <select name=format><option value=video>Video (mp4)</option><option value=audio>Audio (mp3)</option></select> <button>Download</button></form>
 <progress id=bar max=100 value=0 hidden></progress> <p id=status></p>
 <h2>Downloads</h2><div id=files>{files}</div>
 <script>
@@ -37,7 +37,7 @@ document.getElementById("files").onclick = async e => {
 
 
 def files():
-    names = sorted(name for name in os.listdir("/downloads") if name.endswith(".mp4"))
+    names = sorted(name for name in os.listdir("/downloads") if name.endswith((".mp4", ".mp3")))
     items = []
     for name in names:
         thumb = name[:-4] + ".jpg"
@@ -70,7 +70,8 @@ class Handler(BaseHTTPRequestHandler):
             code = 206
         length = end - start + 1
         self.send_response(code)
-        self.send_header("Content-Type", "image/jpeg" if name.endswith(".jpg") else "video/mp4")
+        types = {".jpg": "image/jpeg", ".mp3": "audio/mpeg"}
+        self.send_header("Content-Type", types.get(name[-4:], "video/mp4"))
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(length))
         if code == 206:
@@ -87,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
         params = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
         if self.path == "/delete":
             name = os.path.basename(params.get("name", [""])[0])
-            if name.endswith(".mp4"):
+            if name.endswith((".mp4", ".mp3")):
                 for file in (name, name[:-4] + ".jpg"):
                     if os.path.isfile(os.path.join("/downloads", file)):
                         os.remove(os.path.join("/downloads", file))
@@ -101,9 +102,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Connection", "close")
         self.end_headers()
+        if params.get("format", ["video"])[0] == "audio":
+            fmt = ["-x", "--audio-format", "mp3"]
+        else:
+            fmt = ["--merge-output-format", "mp4", "-S", "ext:mp4:m4a"]
         p = subprocess.Popen(
             ["yt-dlp", "--no-playlist", "--newline", "--remote-components", "ejs:github",
-             "--merge-output-format", "mp4", "-S", "ext:mp4:m4a",
+             *fmt,
              "--write-thumbnail", "--convert-thumbnails", "jpg",
              "--download-archive", "/downloads/archive.txt",
              "-P", "/downloads", "-o", "%(title)s [%(id)s].%(ext)s", url],
