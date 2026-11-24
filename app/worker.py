@@ -9,6 +9,19 @@ from app.models import Job
 wake = asyncio.Event()
 
 
+PHASES = {
+    "Merger": "Merging video and audio",
+    "ExtractAudio": "Converting to mp3",
+    "SponsorBlock": "Checking sponsor segments",
+}
+
+
+def parse_phase(line: str) -> str | None:
+    if not line.startswith("["):
+        return None
+    return PHASES.get(line[1:line.find("]")])
+
+
 def parse_progress(line: str) -> tuple[str | None, str | None, float] | None:
     if not line.startswith("PROG\t"):
         return None
@@ -34,6 +47,7 @@ async def run() -> None:
 async def process(job: Job) -> None:
     job.status = "running"
     job.progress = 0.0
+    job.phase = None
     await asyncio.to_thread(jobs.mark_running, job.id)
     events.publish_job(job)
     await asyncio.to_thread(ytdlp.prune_archive)
@@ -54,10 +68,16 @@ async def process(job: Job) -> None:
         async for raw in proc.stdout:
             line = raw.decode(errors="replace").rstrip("\n")
             lines.append(line)
+            phase = parse_phase(line)
+            if phase and phase != job.phase:
+                job.phase = phase
+                events.publish_job(job)
+                continue
             progress = parse_progress(line)
             if progress is None:
                 continue
             title, thumbnail, job.progress = progress
+            job.phase = None
             if title:
                 job.title = title
             if thumbnail:
