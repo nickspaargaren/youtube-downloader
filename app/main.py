@@ -1,98 +1,28 @@
 import asyncio
-import json
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
-import msgspec
-from litestar import Controller, Litestar, Response, delete, get, post
+from litestar import Controller, Litestar, delete, get, post
 from litestar.enums import MediaType
 from litestar.exceptions import HTTPException, NotFoundException, ValidationException
 from litestar.openapi import OpenAPIConfig
 from litestar.openapi.plugins import ScalarRenderPlugin
-from litestar.params import FromPath, HeaderParameter, JSONBody, URLEncodedBody
+from litestar.params import FromPath, HeaderParameter, JSONBody
 from litestar.response import Stream
 from litestar.static_files import create_static_files_router
 
 from app import events, jobs, library, worker, ytdlp
 from app.models import Job, JobCreate, LibraryItem
-from app.settings import APP_VERSION, DOWNLOADS_DIR
+from app.settings import APP_VERSION
 
 STATIC_DIR = Path(__file__).parent / "static"
-
-
-class DownloadForm(msgspec.Struct):
-    url: str = ""
-    format: str = "video"
-
-
-class DeleteForm(msgspec.Struct):
-    name: str = ""
 
 
 @get("/", include_in_schema=False, media_type=MediaType.HTML, sync_to_thread=False)
 def page() -> str:
     return (STATIC_DIR / "index.html").read_text().replace("{version}", APP_VERSION)
-
-
-async def stream_download(proc: asyncio.subprocess.Process, before: set[str]) -> AsyncGenerator[str, None]:
-    lines: list[str] = []
-    try:
-        async for raw in proc.stdout:
-            line = raw.decode(errors="replace").rstrip("\n")
-            lines.append(line)
-            yield line + "\n"
-    finally:
-        if proc.returncode is None:
-            proc.kill()
-    code = await proc.wait()
-    result: dict[str, Any] = {"exit": code, "saved": len(ytdlp.media_names() - before)}
-    if code != 0:
-        result["message"] = ytdlp.friendly_error(lines)
-        result["detail"] = ytdlp.last_error(lines)
-    yield f"\nRESULT:{json.dumps(result)}\n"
-
-
-@post("/download", include_in_schema=False)
-async def download(data: URLEncodedBody[DownloadForm]) -> Response[Any]:
-    url = data.url.strip()
-    if not ytdlp.is_youtube(url):
-        return Response(
-            "Enter a YouTube link, like https://www.youtube.com/watch?v=...",
-            status_code=400,
-            media_type=MediaType.TEXT,
-        )
-    ytdlp.prune_archive()
-    before = ytdlp.media_names()
-    try:
-        proc = await asyncio.create_subprocess_exec(
-            *ytdlp.command(url, data.format),
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.STDOUT,
-        )
-    except OSError:
-        return Response("yt-dlp isn't installed on the server.", status_code=500, media_type=MediaType.TEXT)
-    return Stream(stream_download(proc, before), media_type="text/plain; charset=utf-8")
-
-
-@post("/delete", include_in_schema=False)
-async def delete_legacy(data: URLEncodedBody[DeleteForm]) -> Response[str]:
-    name = Path(data.name).name
-    path = DOWNLOADS_DIR / name
-    if not name.endswith((".mp4", ".mp3")) or not path.is_file():
-        return Response("That file is no longer in the library.", status_code=404, media_type=MediaType.TEXT)
-    try:
-        for file in (name, name[:-4] + ".jpg"):
-            if (DOWNLOADS_DIR / file).is_file():
-                (DOWNLOADS_DIR / file).unlink()
-    except OSError:
-        return Response(
-            "The file couldn't be deleted. Check the server's permissions.",
-            status_code=500,
-            media_type=MediaType.TEXT,
-        )
-    return Response("Deleted", status_code=200, media_type=MediaType.TEXT)
 
 
 async def read_range(path: Path, start: int, length: int) -> AsyncGenerator[bytes, None]:
@@ -195,8 +125,6 @@ class LibraryController(Controller):
 app = Litestar(
     route_handlers=[
         page,
-        download,
-        delete_legacy,
         serve_file,
         JobsController,
         LibraryController,
