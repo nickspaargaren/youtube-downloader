@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.2.2...v1.3.0) (2026-11-24)
+
+
+### Features
+
+* redesign download page with library view ([263d51e](https://github.com/nickspaargaren/youtube-downloader/commit/263d51e66e5314d89fa5534cfe95a1334f57c61a))
+
 ## [1.2.2](https://github.com/nickspaargaren/youtube-downloader/compare/v1.2.1...v1.2.2) (2026-11-24)
 
 
