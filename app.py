@@ -35,7 +35,7 @@ form.onsubmit = async e => {
     status.textContent = "Could not reach the server. Try again.";
     return;
   }
-  const errors = text.split("\n").filter(line => line.startsWith("ERROR:"));
+  const errors = text.split("\\n").filter(line => line.startsWith("ERROR:"));
   const exit = (text.match(/EXIT:(\\d+)/) || [])[1];
   if (exit === "0") status.textContent = "Done.";
   else if (errors.length) status.textContent = errors[errors.length - 1];
