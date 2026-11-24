@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0](https://github.com/nickspaargaren/youtube-downloader/compare/v1.0.0...v1.1.0) (2026-11-24)
+
+
+### Features
+
+* add audio-only mp3 download option ([a7a39ce](https://github.com/nickspaargaren/youtube-downloader/commit/a7a39cea744f84ad3b0921f3e308f7d34d4d043c))
+* mark SponsorBlock segments as chapters ([750045d](https://github.com/nickspaargaren/youtube-downloader/commit/750045d499feab71bf7af3e188acb9542342ff49))
+* skip videos that were already downloaded ([57d3641](https://github.com/nickspaargaren/youtube-downloader/commit/57d36412ced72d1350ddfb8af1c2cded62f0629e))
+
 ## 1.0.0 (2026-11-24)
 
 
