@@ -1,11 +1,9 @@
 import asyncio
-import html
 import json
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import quote
 
 import msgspec
 from litestar import Controller, Litestar, Response, delete, get, post
@@ -19,7 +17,6 @@ from litestar.static_files import create_static_files_router
 
 from app import events, jobs, library, worker, ytdlp
 from app.models import Job, JobCreate, LibraryItem
-from app.page import PAGE
 from app.settings import APP_VERSION, DOWNLOADS_DIR
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -34,33 +31,9 @@ class DeleteForm(msgspec.Struct):
     name: str = ""
 
 
-def files_html() -> str:
-    names = sorted(ytdlp.media_names())
-    if not names:
-        return "<p class=empty>Nothing here yet. Paste a link above to start.</p>"
-    items = []
-    for name in names:
-        thumb = name[:-4] + ".jpg"
-        img = (
-            f'<img class=thumb src="/files/{quote(thumb)}" alt="" loading=lazy>'
-            if (DOWNLOADS_DIR / thumb).is_file()
-            else "<span class=thumb-empty></span>"
-        )
-        items.append(
-            f'<li>{img}<a class=name href="/files/{quote(name)}">{html.escape(name)}</a> '
-            f'<button class=delete data-name="{html.escape(name)}">Delete</button></li>'
-        )
-    return "<ul>" + "".join(items) + "</ul>"
-
-
-def count_text() -> str:
-    n = len(ytdlp.media_names())
-    return f"{n} item{'' if n == 1 else 's'}"
-
-
 @get("/", include_in_schema=False, media_type=MediaType.HTML, sync_to_thread=False)
 def page() -> str:
-    return PAGE.replace("{files}", files_html()).replace("{count}", count_text()).replace("{version}", APP_VERSION)
+    return (STATIC_DIR / "index.html").read_text().replace("{version}", APP_VERSION)
 
 
 async def stream_download(proc: asyncio.subprocess.Process, before: set[str]) -> AsyncGenerator[str, None]:

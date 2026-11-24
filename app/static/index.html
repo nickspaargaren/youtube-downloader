@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang=en>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width, initial-scale=1">
+<title>yt-dlp</title>
+<style>
+:root {
+  color-scheme: dark;
+  --room: #0d0c0a;
+  --reel: #161410;
+  --reel-raised: #1e1b16;
+  --gate: #090806;
+  --line: rgba(255, 240, 214, 0.08);
+  --line-strong: rgba(255, 240, 214, 0.16);
+  --leader: #f1e9d8;
+  --leader-2: #b8ad98;
+  --leader-3: #7f7666;
+  --beam: #e9a23b;
+  --beam-ink: #1a1206;
+  --phosphor: #9cc98a;
+  --ember: #e0705a;
+  --radius-sm: 6px;
+  --radius-lg: 12px;
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-font-smoothing: antialiased; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--room);
+  color: var(--leader);
+  font-size: 14px;
+  line-height: 1.5;
+}
+main { max-width: 760px; margin: 0 auto; padding: 56px 24px 96px; }
+.eyebrow {
+  margin: 0 0 8px;
+  font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--leader-3);
+}
+h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.panel {
+  margin-top: 28px;
+  padding: 20px;
+  background: var(--reel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.field-label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 500; color: var(--leader-2); }
+input[type=url] {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--gate);
+  color: var(--leader);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+input[type=url]::placeholder { color: var(--leader-3); }
+input[type=url]:focus { outline: none; border-color: var(--beam); box-shadow: 0 0 0 3px rgba(233, 162, 59, 0.18); }
+.controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.format { display: inline-flex; padding: 3px; gap: 2px; background: var(--gate); border: 1px solid var(--line); border-radius: 8px; }
+.format label { position: relative; }
+.format input { position: absolute; opacity: 0; pointer-events: none; }
+.format span {
+  display: block;
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: var(--leader-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.format span:hover { color: var(--leader); }
+.format input:checked + span { background: var(--reel-raised); color: var(--leader); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.format input:focus-visible + span { outline: 2px solid var(--beam); outline-offset: 2px; }
+button {
+  font: inherit;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, transform 120ms ease, border-color 150ms ease;
+}
+button:active { transform: scale(0.97); }
+button:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
+.primary {
+  height: 40px;
+  padding: 0 18px;
+  background: var(--beam);
+  color: var(--beam-ink);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+.primary:hover { background: #f0b04f; }
+.primary:disabled { opacity: 0.5; cursor: progress; transform: none; }
+.beam { margin-top: 18px; }
+.beam-track { position: relative; height: 4px; background: var(--gate); border-radius: 2px; overflow: hidden; }
+.beam-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, rgba(233, 162, 59, 0.4), var(--beam));
+  box-shadow: 0 0 12px rgba(233, 162, 59, 0.6);
+  border-radius: 2px;
+  transition: width 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.beam-readout {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--leader-3);
+  font-variant-numeric: tabular-nums;
+}
+#status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  background: var(--gate);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px;
+  color: var(--leader-2);
+}
+#status .title { font-weight: 500; color: var(--leader); }
+#status .detail { font: 400 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--leader-3); overflow-wrap: anywhere; }
+#status.error { background: rgba(224, 112, 90, 0.08); box-shadow: inset 3px 0 0 var(--ember), inset 0 0 0 1px rgba(224, 112, 90, 0.2); }
+#status.error .title { color: var(--leader); }
+#status.ok { background: rgba(156, 201, 138, 0.07); box-shadow: inset 3px 0 0 var(--phosphor), inset 0 0 0 1px rgba(156, 201, 138, 0.18); }
+.library { margin-top: 48px; }
+.library-head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.count { font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--leader-3); font-variant-numeric: tabular-nums; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.thumb {
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--reel-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.thumb-empty {
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  background: var(--reel-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--leader);
+  text-decoration: none;
+  font-size: 14px;
+}
+.name:hover { color: var(--beam); }
+.delete {
+  height: 30px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--leader-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.delete:hover { color: var(--ember); border-color: rgba(224, 112, 90, 0.3); background: rgba(224, 112, 90, 0.08); }
+.delete:disabled { opacity: 0.5; cursor: progress; }
+.empty { margin: 0; padding: 40px 0; text-align: center; color: var(--leader-3); }
+@media (max-width: 560px) {
+  main { padding: 32px 16px 72px; }
+  .rows > li { grid-template-columns: 88px minmax(0, 1fr); }
+  .thumb, .thumb-empty { width: 88px; }
+  .delete { grid-column: 2; justify-self: start; padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+
+.queue { margin-top: 48px; }
+.section-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.section-head h2 { flex: 1; }
+.live { font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--leader-3); }
+.live[data-state=live] { color: var(--phosphor); }
+.live[data-state=down] { color: var(--ember); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li { border-bottom: 1px solid var(--line); }
+.job { padding: 14px 0; }
+.job-head { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
+.job-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leader); }
+.job-state { flex: none; font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--leader-3); font-variant-numeric: tabular-nums; }
+.job[data-status=running] .job-state { color: var(--beam); }
+.job[data-status=done] .job-state { color: var(--phosphor); }
+.job[data-status=failed] .job-state { color: var(--ember); }
+.job .beam-track { margin-top: 10px; }
+.job-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; min-height: 30px; }
+.job-meta { min-width: 0; font-size: 13px; color: var(--leader-3); overflow-wrap: anywhere; }
+.job[data-status=failed] .job-meta { color: var(--leader-2); }
+.queue .empty { padding: 24px 0; }
+.item { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px 0; }
+.item .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leader); text-decoration: none; font-size: 14px; }
+.item .name:hover { color: var(--beam); }
+.empty[hidden] { display: none; }
+</style>
+<main>
+<header>
+<p class=eyebrow>Version {version}</p>
+<h1>Download a video</h1>
+</header>
+<section class=panel>
+<form id=form>
+<label class=field-label for=url>Video link</label>
+<input id=url name=url type=url placeholder="https://www.youtube.com/watch?v=..." required>
+<div class=controls>
+<div class=format role=radiogroup>
+<label><input type=radio name=format value=video checked><span>Video (mp4)</span></label>
+<label><input type=radio name=format value=audio><span>Audio (mp3)</span></label>
+</div>
+<button class=primary>Add to queue</button>
+</div>
+</form>
+<div id=status role=status hidden></div>
+</section>
+<section class=queue>
+<div class=section-head>
+<h2>Queue</h2>
+<span class=count id=queue-count></span>
+<span class=live id=live data-state=connecting>Connecting…</span>
+</div>
+<ul class=rows id=queue></ul>
+<p class=empty id=queue-empty>Nothing queued. Paste a link above to start.</p>
+</section>
+<section class=library>
+<div class=section-head><h2>Library</h2><span class=count id=count></span></div>
+<ul class=rows id=files></ul>
+<p class=empty id=files-empty hidden>Nothing here yet.</p>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const form = $("form"), input = $("url"), statusEl = $("status"), queue = $("queue"), files = $("files"), live = $("live");
+const jobs = new Map(), rows = new Map();
+const LABELS = {queued: "Queued", running: "Downloading", done: "Done", failed: "Failed"};
+
+const setStatus = (kind, title, detail) => {
+  statusEl.className = kind || "";
+  const t = document.createElement("span"); t.className = "title"; t.textContent = title;
+  statusEl.replaceChildren(t);
+  if (detail) { const d = document.createElement("span"); d.className = "detail"; d.textContent = detail; statusEl.append(d); }
+  statusEl.hidden = !title;
+};
+
+const sortKey = job => job.status === "running" ? 0 : job.status === "queued" ? 1e9 + job.id : 2e9 - job.id;
+
+const makeRow = id => {
+  const li = document.createElement("li");
+  li.className = "job";
+  li.dataset.id = id;
+  li.innerHTML = '<div class=job-head><span class=job-title></span><span class=job-state></span></div>' +
+    '<div class=beam-track><div class=beam-fill></div></div>' +
+    '<div class=job-foot><span class=job-meta></span><button class=delete hidden>Remove</button></div>';
+  return li;
+};
+
+const order = () => {
+  for (const job of [...jobs.values()].sort((a, b) => sortKey(a) - sortKey(b))) queue.append(rows.get(job.id));
+  const active = [...jobs.values()].filter(j => j.status === "queued" || j.status === "running").length;
+  $("queue-count").textContent = active ? `${active} active` : "";
+  $("queue-empty").hidden = jobs.size > 0;
+};
+
+const renderJob = job => {
+  jobs.set(job.id, job);
+  if (!rows.has(job.id)) rows.set(job.id, makeRow(job.id));
+  const li = rows.get(job.id);
+  li.dataset.status = job.status;
+  li.querySelector(".job-title").textContent = job.title || job.url;
+  li.querySelector(".job-state").textContent = job.status === "running" ? `${LABELS.running} ${Math.round(job.progress)}%` : LABELS[job.status];
+  li.querySelector(".beam-fill").style.width = `${job.status === "done" ? 100 : job.progress}%`;
+  li.querySelector(".job-meta").textContent = job.status === "failed"
+    ? [job.message, job.detail].filter(Boolean).join(" ")
+    : job.message || "";
+  const remove = li.querySelector(".delete");
+  remove.hidden = job.status !== "done" && job.status !== "failed";
+  order();
+};
+
+const removeJob = id => {
+  jobs.delete(id);
+  rows.get(id)?.remove();
+  rows.delete(id);
+  order();
+};
+
+const replaceJobs = list => {
+  const ids = new Set(list.map(job => job.id));
+  for (const id of [...jobs.keys()]) if (!ids.has(id)) removeJob(id);
+  list.forEach(renderJob);
+};
+
+const libraryRow = item => {
+  const li = document.createElement("li");
+  li.className = "item";
+  const thumb = item.thumbnail
+    ? Object.assign(document.createElement("img"), {className: "thumb", src: `/files/${encodeURIComponent(item.thumbnail)}`, alt: "", loading: "lazy"})
+    : Object.assign(document.createElement("span"), {className: "thumb-empty"});
+  const link = Object.assign(document.createElement("a"), {className: "name", href: `/files/${encodeURIComponent(item.name)}`, textContent: item.name});
+  const remove = Object.assign(document.createElement("button"), {className: "delete", textContent: "Delete"});
+  remove.onclick = async () => {
+    if (!confirm(`Delete ${item.name}?`)) return;
+    remove.disabled = true;
+    try {
+      const res = await fetch(`/api/library/${encodeURIComponent(item.name)}`, {method: "DELETE"});
+      if (!res.ok && res.status !== 404) throw new Error((await res.json()).detail);
+      await loadLibrary();
+    } catch (err) {
+      remove.disabled = false;
+      setStatus("error", `Couldn't delete ${item.name}.`, err.message);
+    }
+  };
+  li.append(thumb, link, remove);
+  return li;
+};
+
+const loadLibrary = async () => {
+  const items = await (await fetch("/api/library")).json();
+  files.replaceChildren(...items.map(libraryRow));
+  $("count").textContent = `${items.length} item${items.length === 1 ? "" : "s"}`;
+  $("files-empty").hidden = items.length > 0;
+};
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  setStatus("", "");
+  try {
+    const res = await fetch("/api/jobs", {
+      method: "POST",
+      headers: {"content-type": "application/json"},
+      body: JSON.stringify({url: input.value.trim(), format: form.format.value}),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      setStatus("error", body.detail || "Something went wrong.");
+      return;
+    }
+    renderJob(body);
+    input.value = "";
+    input.focus();
+  } catch (err) {
+    setStatus("error", "Couldn't reach the server.", "Check that it is running, then try again.");
+  }
+};
+
+queue.onclick = async e => {
+  const button = e.target.closest(".delete");
+  if (!button) return;
+  const id = Number(button.closest("li").dataset.id);
+  const res = await fetch(`/api/jobs/${id}`, {method: "DELETE"});
+  if (res.ok || res.status === 404) removeJob(id);
+  else setStatus("error", "Couldn't remove that job.", (await res.json()).detail);
+};
+
+const events = new EventSource("/api/events");
+events.onopen = () => {
+  live.dataset.state = "live";
+  live.textContent = "Live";
+  loadLibrary();
+};
+events.onerror = () => {
+  live.dataset.state = "down";
+  live.textContent = "Reconnecting…";
+};
+events.addEventListener("snapshot", e => replaceJobs(JSON.parse(e.data)));
+events.addEventListener("job", e => renderJob(JSON.parse(e.data)));
+events.addEventListener("job-removed", e => removeJob(JSON.parse(e.data).id));
+events.addEventListener("library", () => loadLibrary());
+</script>
