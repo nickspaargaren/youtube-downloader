@@ -24,6 +24,17 @@ docker compose pull
 docker compose up -d
 ```
 
+Or, without Compose, run the container directly:
+
+```sh
+docker run -d --name ytdl --restart unless-stopped \
+  -p 127.0.0.1:8000:8000 \
+  -v "$PWD/downloads:/downloads" \
+  ghcr.io/nickspaargaren/youtube-downloader:latest
+```
+
+Stop and remove it with `docker rm -f ytdl`.
+
 Open http://localhost:8000, paste a URL, and click **Add to queue**. Downloads run one at a time in the background, so you can close the page and come back later. The queue and library update live without reloading.
 
 ## Files
