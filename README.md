@@ -8,15 +8,7 @@ A Docker image that runs anywhere and gives you a web UI to download YouTube vid
 
 Requires Docker with Compose. Images are published for Raspberry Pi 3 (64-bit OS) and Apple Silicon Macs.
 
-The image is private, so log in once with a GitHub token that has the `read:packages` scope. Create one at [GitHub token settings](https://github.com/settings/tokens). Use a classic token, since fine-grained tokens don't support `read:packages` for ghcr.io.
-
-Then log in:
-
-```sh
-echo "$GITHUB_TOKEN" | docker login ghcr.io -u <your-github-username> --password-stdin
-```
-
-Then start the app:
+Start the app:
 
 ```sh
 docker pull ghcr.io/nickspaargaren/youtube-downloader:latest
